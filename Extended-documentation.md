@@ -1,4 +1,4 @@
-This should be read in conjunction with the Javadoc comments in the source file.
+This should be read in conjunction with the [Javadoc](https://wikipediatools.appspot.com/doc/org/wikipedia/Wiki.html).
 
 ### Example program ###
 A typical program would go something like this:
@@ -75,7 +75,7 @@ recommended as the cookies may expire on the server.
 ### Assertions ###
 
 Without too much effort, it is possible to emulate assertions supported
-by [mw:Extension:Assert Edit](http://mediawiki.org/wiki/Extension:Assert_Edit). The extension need not be installed for these assertions to work. Use `setAssertionMode(int mode)` to set the assertion mode. Checking for login, bot flag or new messages is supported by default. Other assertions can easily be defined, see [Programming With Assertions](http://docs.oracle.com/javase/1.4.2/docs/guide/lang/assert.html). Assertions are applied on write methods only and are disabled by default.
+by [mw:Extension:Assert Edit](https://mediawiki.org/wiki/Extension:Assert_Edit). The extension need not be installed for these assertions to work. Use `setAssertionMode(int mode)` to set the assertion mode. Checking for login, bot flag or new messages is supported by default. Other assertions can easily be defined, see [Programming With Assertions](http://docs.oracle.com/javase/1.4.2/docs/guide/lang/assert.html). Assertions are applied on write methods only and are disabled by default.
 
 IMPORTANT: You need to run the program with the flag -enableassertions
 or -ea to enable assertions, example: <tt>java -ea Mybot</tt>.
