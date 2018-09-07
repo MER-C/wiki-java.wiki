@@ -1,46 +1,67 @@
-This should be read in conjunction with the [Javadoc](https://wikipediatools.appspot.com/doc/org/wikipedia/Wiki.html).
+This should be read in conjunction with the [Javadoc](https://wikipediatools.appspot.com/doc/org/wikipedia/Wiki.html) and the source code.
 
-### Example program ###
-A typical program would go something like this:
+### Using the framework ###
+A typical setup can look like this:
+1. Instantiate the framework.
+2. Set a user-agent per [Wikimedia user agent policy](https://meta.wikimedia.org/wiki/User-Agent_policy).
+3. Log in as a bot with the bot flag. You need to go to [Special:Botpasswords](https://en.wikipedia.org/wiki/Special:Botpasswords) to get credentials.
+4. Require that the bot flag is checked with every operation.
+5. Any other set up e.g. setting a global query limit or marking all edits as minor and bot by default.
 
+In code:
+
+```java
+Wiki wiki = Wiki.createInstance("en.wikipedia.org");
+wiki.setThrottle(5000);
+try
+{    
+    wiki.login("ExampleBot@Description", password);
+}
+catch (FailedLoginException | IOException ex)
+{
+    // deal with failed login attempt
+    ex.printStackTrace();
+    System.exit(1);
+}
+
+// login dependent setup
+wiki.setUserAgent("My Bot/1.0");
+wiki.setAssertionMode(Wiki.ASSERT_BOT);
+// ...
 ```
-Wiki wiki;
-File f = new File("wiki.dat");
-if (f.exists()) // we already have a copy on disk
-{
-   ObjectInputStream in = new ObjectInputStream(new FileInputStream(f));
-   wiki = (Wiki)in.readObject();
-}
-else
-{
-   try
-   {
-       wiki = new Wiki("en.wikipedia.org"); // create a new wiki connection to en.wikipedia.org
-       wiki.setThrottle(5000); // set the edit throttle to 0.2 Hz
-       wiki.login("ExampleBot", password); // log in as user ExampleBot, with the specified password
-   }
-   catch (FailedLoginException ex)
-   {
-       // deal with failed login attempt
-   }
-}
+
+Reading and editing the source to finely meet your use case is encouraged. There are some configuration variables that can only be modified via source code (e.g. the number of times a failing request is retried).
+
+### General use
+
+General use should be self-explanatory from reading the documentation. There is generally a one-to-one correspondence between something that you can do with MediaWiki in the browser and the methods available.
+
+### Tips and tricks
+* Some methods are vectorized (e.g. one can get the text of 50 pages with a single network request). A downside of fetching data for multiple pages or revisions is that if you are modifying the wiki, there is an increasing risk of the data becoming stale in the time between the data being fetched and the modifications being made. This could result in more edit conflicts.
+
+* For online tools, set a global query limit to prevent denial of service attacks.
+
+* It is considered good etiquette to use a single thread.
+
+* Some exceptions are fatal while others can be skipped over (e.g. a protected page). Therefore one might write:
+```java
 try
 {
-   for (String page : pages) // pages generated from (say) getCategoryMembers()
+   List<String> pages = ...;
+   for (String page : pages)
    {
        try
        {
-           // do something with page
+           enWiki.edit(page, replacementText, "Bot: this is an edit summary");
        }
-       // this exception isn't fatal - probably won't affect the task as a whole
        catch (CredentialException ex)
        {
-           // deal with protected page
+           System.err.println("Skipping " + page + ": protected");
        }
    }
 }
 // these exceptions are fatal - we need to abandon the task
-catch (CredentialNotFoundException ex)
+catch (SecurityException ex)
 {
    // deal with trying to do something we can't
 }
@@ -54,28 +75,7 @@ catch (AccountLockedException ex)
 }
 catch (IOException ex)
 {
-   // deal with network error
+   // deal with network error despite retries
 }
 ```
 
-Don't forget to release system resources held by this object when done.
-This may be achieved by logging out of the wiki. Since `logout()` is entirely offline, we can have a persistent session by simply serializing this wiki, then logging out as follows:
-
-```
-File f = new File("wiki.dat");
-ObjectOutputStream out = new ObjectOutputStream(new FileOutputStream(f));
-out.writeObject(wiki); // if we want the session to persist
-out.close();
-wiki.logout();
-```
-
-Long term storage of data (particularly greater than 20 days) is not
-recommended as the cookies may expire on the server.
-
-### Assertions ###
-
-Without too much effort, it is possible to emulate assertions supported
-by [mw:Extension:Assert Edit](https://mediawiki.org/wiki/Extension:Assert_Edit). The extension need not be installed for these assertions to work. Use `setAssertionMode(int mode)` to set the assertion mode. Checking for login, bot flag or new messages is supported by default. Other assertions can easily be defined, see [Programming With Assertions](http://docs.oracle.com/javase/1.4.2/docs/guide/lang/assert.html). Assertions are applied on write methods only and are disabled by default.
-
-IMPORTANT: You need to run the program with the flag -enableassertions
-or -ea to enable assertions, example: <tt>java -ea Mybot</tt>.
